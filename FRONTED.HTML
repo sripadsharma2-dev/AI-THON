@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Bot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #eef2f5;
+        }
+
+        .chat-container {
+            max-width: 600px;
+            height: calc(100vh - 4rem);
+            max-height: 800px;
+        }
+
+        .chat-message {
+            max-width: 80%;
+            padding: 0.75rem 1rem;
+            border-radius: 1.25rem;
+            margin-bottom: 0.5rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            line-height: 1.4;
+        }
+
+        .user-message {
+            background-color: #3b82f6;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 0.5rem;
+        }
+
+        .bot-message {
+            background-color: #ffffff;
+            color: #333;
+            align-self: flex-start;
+            border-bottom-left-radius: 0.5rem;
+        }
+
+        .bot-message-link {
+            color: #2563eb;
+            text-decoration: underline;
+        }
+
+        .input-container {
+            border-top: 1px solid #e5e7eb;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .5;
+            }
+        }
+
+        .loading-dots span {
+            animation: pulse 1.5s infinite;
+        }
+
+        .loading-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Chat Container -->
+    <div class="chat-container bg-white rounded-2xl shadow-xl flex flex-col overflow-hidden">
+        
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-4 text-center shadow-lg">
+            <h1 class="text-2xl font-bold">Campus Bot</h1>
+            <p class="text-sm font-light opacity-80">Your smart assistant for campus information.</p>
+        </div>
+
+        <!-- Chat Messages Display Area -->
+        <div id="chat-box" class="flex-1 p-4 overflow-y-auto flex flex-col space-y-3">
+            <!-- Initial welcome message -->
+            <div class="chat-message bot-message self-start shadow-md">
+                Hi there! I'm Campus Bot. I can provide information on schedules, facilities, dining, and more. What can I help you with today?
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-container p-4 flex gap-3">
+            <input type="text" id="user-input" placeholder="Ask a question..." class="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:border-blue-500 transition-all duration-200" autocomplete="off">
+            <button id="send-btn" class="bg-blue-500 text-white p-3 rounded-full hover:bg-blue-600 transition-all duration-200 transform hover:scale-105 shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript for Chatbot Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const chatBox = document.getElementById('chat-box');
+            const userInput = document.getElementById('user-input');
+            const sendBtn = document.getElementById('send-btn');
+
+            // --- Simulated Campus Database ---
+            const campusData = {
+                schedules: {
+                    academic: "The academic schedule for the Fall semester is available on the student portal. Key dates include registration (August 15-20), midterm exams (October 25-30), and final exams (December 15-20).",
+                    bus: "Campus bus routes and real-time tracking can be found on the 'Campus Transit' app. Service runs from 7 AM to 10 PM on weekdays.",
+                },
+                facilities: {
+                    gym: "The main campus gym, 'The Rec Center', is open from 6 AM to 11 PM daily. It features a pool, basketball courts, and a full-size weight room.",
+                    library: "The main library, 'The Knowledge Hub', is open 24/7 during the academic year. The annex library closes at 9 PM.",
+                    tech: "The IT Help Desk is located on the ground floor of the Engineering Building, open weekdays from 8 AM to 5 PM. They can assist with network issues and software support.",
+                },
+                dining: {
+                    hours: "The main dining hall, 'The Eatery', is open for breakfast (7-10 AM), lunch (11 AM-2 PM), and dinner (5-8 PM). Other cafes have varying hours.",
+                    menu: "Today's menu includes vegetarian lasagna, grilled chicken, and a full salad bar. You can check the daily menu on the official campus dining website.",
+                },
+                services: {
+                    career: "The Career Services office is located in the Student Union building. You can schedule an appointment online for resume reviews and career counseling.",
+                    health: "The Student Health Center offers free check-ups and basic medical care. Appointments can be booked via their online portal.",
+                },
+                administrative: {
+                    financial: "For financial aid questions, visit the Financial Aid office in Building C or contact them at (123) 456-7890. The deadline for scholarship applications is November 15.",
+                    registrar: "The Registrar's office handles transcripts and course registration. Their office is on the second floor of the Administration building.",
+                },
+                greeting: "Hello there! How can I help you with your campus query?",
+                default: "I'm sorry, I don't have information on that. Please try rephrasing your question or ask about schedules, facilities, dining, services, or administrative procedures."
+            };
+
+            // --- Function to add a message to the chat box ---
+            function addMessage(text, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.classList.add('chat-message', sender === 'user' ? 'user-message' : 'bot-message');
+                messageDiv.innerHTML = text;
+                chatBox.appendChild(messageDiv);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+
+            // --- Function to show loading dots ---
+            function showLoading() {
+                const loadingDiv = document.createElement('div');
+                loadingDiv.classList.add('chat-message', 'bot-message', 'loading-dots');
+                loadingDiv.innerHTML = <span>.</span><span>.</span><span>.</span>;
+                chatBox.appendChild(loadingDiv);
+                chatBox.scrollTop = chatBox.scrollHeight;
+                return loadingDiv;
+            }
+
+            // --- Function to get the bot's response ---
+            function getBotResponse(query) {
+                const q = query.toLowerCase();
+
+                // Check for general greetings
+                if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
+                    return campusData.greeting;
+                }
+
+                // Check for specific keywords
+                if (q.includes('schedule') || q.includes('class')) {
+                    return campusData.schedules.academic;
+                }
+                if (q.includes('bus') || q.includes('transit')) {
+                    return campusData.schedules.bus;
+                }
+                if (q.includes('gym') || q.includes('recreation')) {
+                    return campusData.facilities.gym;
+                }
+                if (q.includes('library')) {
+                    return campusData.facilities.library;
+                }
+                if (q.includes('help desk') || q.includes('it support') || q.includes('tech')) {
+                    return campusData.facilities.tech;
+                }
+                if (q.includes('dining') || q.includes('food') || q.includes('cafe') || q.includes('eatery')) {
+                    return campusData.dining.hours;
+                }
+                if (q.includes('menu')) {
+                    return campusData.dining.menu;
+                }
+                if (q.includes('career') || q.includes('resume')) {
+                    return campusData.services.career;
+                }
+                if (q.includes('health') || q.includes('medical')) {
+                    return campusData.services.health;
+                }
+                if (q.includes('financial aid') || q.includes('scholarship')) {
+                    return campusData.administrative.financial;
+                }
+                if (q.includes('registrar') || q.includes('transcript')) {
+                    return campusData.administrative.registrar;
+                }
+
+                return campusData.default;
+            }
+
+            // --- Function to handle user message submission ---
+            function sendMessage() {
+                const query = userInput.value.trim();
+                if (query === '') return;
+
+                addMessage(query, 'user');
+                userInput.value = '';
+
+                // Simulate bot "thinking"
+                const loadingIndicator = showLoading();
+
+                setTimeout(() => {
+                    chatBox.removeChild(loadingIndicator);
+                    const botResponse = getBotResponse(query);
+                    addMessage(botResponse, 'bot');
+                }, 1000);
+            }
+
+            // --- Event Listeners ---
+            sendBtn.addEventListener('click', sendMessage);
+            userInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
